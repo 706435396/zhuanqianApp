@@ -575,10 +575,6 @@ def newsletter_html():
 # 各页面构建
 # ----------------------------------------------------------------------------
 def build_home():
-    arts = sort_articles(ARTICLES)
-    featured = [a for a in arts if a.get("featured")][:3] or arts[:3]
-    latest = arts[:6]
-    top_aff = [a for a in AFFILIATES if a.get("featured")][:3] or AFFILIATES[:3]
     hero = SITE_CFG["hero"]
 
     # hero 标题支持 \n 换行
@@ -587,15 +583,6 @@ def build_home():
     stats = "".join(
         f'<div class="stat"><div class="stat-value">{esc(s["value"])}</div><div class="stat-label">{esc(s["label"])}</div></div>'
         for s in SITE_CFG.get("stats", [])
-    )
-    featured_html = "".join(article_list_item(a, i) for i, a in enumerate(featured, 1))
-    latest_html = "".join(article_card(a, compact=True) for a in latest)
-    aff_html = "".join(aff_card(a) for a in top_aff)
-    cat_html = "".join(
-        f'<a class="cat-card" href="/tools/{esc(c["slug"])}/" style="--cat-color:{esc(c["color"])}">'
-        f'<div class="cat-icon">{esc(c["icon"])}</div><h3>{esc(c["name"])}</h3>'
-        f'<p>{esc(c["description"])}</p><span>{sum(1 for a in arts if a.get("category")==c["slug"])} 篇测评 →</span></a>'
-        for c in CATEGORIES
     )
 
     body = f"""
@@ -620,48 +607,6 @@ def build_home():
     </div>
   </div>
   <div class="container">{f'<div class="stats-bar">{stats}</div>'}</div>
-</section>
-
-<section class="section" id="featured">
-  <div class="container">
-    <div class="section-head"><div><span class="kicker">编辑精选</span><h2>🔥 值得先看的赚钱测评</h2></div><a class="more" href="/tools/">全部文章 →</a></div>
-    <div class="post-list">{featured_html}</div>
-  </div>
-</section>
-
-<section class="section section-alt" id="projects">
-  <div class="container">
-    <div class="section-head"><div><span class="kicker">提现实测</span><h2>💎 靠谱的手机赚钱App</h2></div><a class="more" href="/tools/">查看全部 →</a></div>
-    <div class="aff-grid">{aff_html}</div>
-    <p class="aff-disclosure">以上为编辑精选平台，部分为联盟链接，我们可能获得佣金，不影响你的注册与使用。</p>
-  </div>
-</section>
-
-<section class="section section-alt">
-  <div class="container"><div class="quick-entry">
-    <a class="qe-card qe-rank" href="/ranking/">
-      <div class="qe-icon">🏆</div><div><h3>排行榜 · 按需筛选</h3>
-      <p>按提现速度、单价、适合人群一筛到底，快速找到最适合你的App。</p></div><span class="qe-go">去筛选 →</span>
-    </a>
-    <a class="qe-card qe-plat" href="/tools/">
-      <div class="qe-icon">🗂️</div><div><h3>按类型挑App</h3>
-      <p>任务赚钱、问卷赚钱、看视频、游戏试玩……7 大分类一次看全。</p></div><span class="qe-go">去看看 →</span>
-    </a>
-  </div></div>
-</section>
-
-<section class="section" id="categories">
-  <div class="container">
-    <div class="section-head"><div><span class="kicker">按方向找</span><h2>🧭 你想从哪个方向开始？</h2></div></div>
-    <div class="cat-grid">{cat_html}</div>
-  </div>
-</section>
-
-<section class="section section-alt" id="latest">
-  <div class="container">
-    <div class="section-head"><div><span class="kicker">每日更新</span><h2>🆕 最新App测评</h2></div></div>
-    <div class="grid-2">{latest_html}</div>
-  </div>
 </section>
 
 {newsletter_html()}
