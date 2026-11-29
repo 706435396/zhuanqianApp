@@ -575,38 +575,144 @@ def newsletter_html():
 # 各页面构建
 # ----------------------------------------------------------------------------
 def build_home():
-    hero = SITE_CFG["hero"]
+    """博客主题首页：无 Hero，经典双栏（文章流 + 侧边栏）。"""
+    arts = sort_articles(ARTICLES)
+    total = len(arts)
 
-    # hero 标题支持 \n 换行
-    hero_title = esc(hero["title"]).replace("\\n", "<br>").replace("\n", "<br>")
+    # 置顶文章（featured）优先，其次按日期；其余作为文章流
+    featured = [a for a in arts if a.get("featured")][:1]
+    stream = [a for a in arts if not (featured and a["slug"] == featured[0]["slug"])]
+    hero_post = featured[0] if featured else (arts[0] if arts else None)
+    posts = stream[:9]
 
-    stats = "".join(
-        f'<div class="stat"><div class="stat-value">{esc(s["value"])}</div><div class="stat-label">{esc(s["label"])}</div></div>'
+    # 主栏文章流（博客式文章条目）
+    def post_item(a, is_first=False):
+        c = cat_of(a)
+        cls = "blog-post blog-post-lead" if is_first else "blog-post"
+        cover = (
+            f'<a class="blog-post-cover" href="{esc(url_of(a))}" style="--cover-color:{esc(a.get("color", c["color"]))}">'
+            f'<span>{esc(a.get("emoji") or c.get("icon", "📄"))}</span></a>'
+        )
+        return f"""
+<article class="{cls}" style="--cat-color:{esc(c['color'])}">
+  {cover}
+  <div class="blog-post-body">
+    <div class="blog-post-meta">
+      <a class="cat-pill" href="/tools/{esc(c['slug'])}/">{esc(c['icon'])} {esc(c['name'])}</a>
+      <time>{fmt_date(a.get('date'))}</time>
+    </div>
+    <h2 class="blog-post-title"><a href="{esc(url_of(a))}">{esc(a.get('title'))}</a></h2>
+    <p class="blog-post-excerpt">{esc(a.get('excerpt'))}</p>
+    <div class="blog-post-foot">
+      <span>⏱ {esc(a.get('read_time', 5))} 分钟阅读</span>
+      <span>👀 {fmt_num(a.get('views', 0))} 阅读</span>
+      <a class="blog-post-more" href="{esc(url_of(a))}">阅读全文 →</a>
+    </div>
+  </div>
+</article>"""
+
+    posts_html = "".join(
+        post_item(a, is_first=(i == 0 and hero_post is None))
+        for i, a in enumerate(posts)
+    )
+
+    # 置顶大卡片（博客头条）
+    lead_html = ""
+    if hero_post:
+        c = cat_of(hero_post)
+        lead_html = f"""
+<a class="blog-lead" href="{esc(url_of(hero_post))}" style="--cat-color:{esc(c['color'])}">
+  <div class="blog-lead-cover" style="--cover-color:{esc(hero_post.get('color', c['color']))}">
+    <span>{esc(hero_post.get('emoji') or c.get('icon', '📄'))}</span>
+    <span class="blog-lead-badge">📌 编辑推荐</span>
+  </div>
+  <div class="blog-lead-body">
+    <div class="blog-post-meta"><span class="cat-pill">{esc(c['icon'])} {esc(c['name'])}</span><time>{fmt_date(hero_post.get('date'))}</time></div>
+    <h2>{esc(hero_post.get('title'))}</h2>
+    <p>{esc(hero_post.get('excerpt'))}</p>
+    <div class="blog-lead-foot">⏱ {esc(hero_post.get('read_time', 5))} 分钟阅读 · 👀 {fmt_num(hero_post.get('views', 0))} 阅读 <span>阅读原文 →</span></div>
+  </div>
+</a>"""
+
+    # 分类侧栏
+    cat_items = "".join(
+        f'<a class="blog-widget-cat" href="/tools/{esc(c["slug"])}/">'
+        f'<span class="bwc-icon" style="--cat-color:{esc(c["color"])}">{esc(c["icon"])}</span>'
+        f'<span class="bwc-name">{esc(c["name"])}</span>'
+        f'<span class="bwc-count">{sum(1 for a in arts if a.get("category") == c["slug"])} 篇</span></a>'
+        for c in CATEGORIES
+    )
+
+    # 热门文章侧栏（按浏览量 top5）
+    hot_arts = sorted(arts, key=lambda a: a.get("views", 0), reverse=True)[:5]
+    hot_items = "".join(
+        f'<a class="blog-widget-hot" href="{esc(url_of(a))}">'
+        f'<span class="bwh-num">{i}</span>'
+        f'<span class="bwh-title">{esc(a.get("title"))}</span></a>'
+        for i, a in enumerate(hot_arts, 1)
+    )
+
+    # 站点统计侧栏
+    stat_items = "".join(
+        f'<div class="blog-stat"><div class="blog-stat-value">{esc(s["value"])}</div>'
+        f'<div class="blog-stat-label">{esc(s["label"])}</div></div>'
         for s in SITE_CFG.get("stats", [])
     )
 
     body = f"""
-<section class="hero">
-  <div class="hero-bg"><span></span><span></span><span></span></div>
-  <div class="container hero-inner">
-    <div class="hero-content">
-      <div class="hero-badge">✨ {esc(hero['badge'])}</div>
-      <h1>{hero_title}</h1>
-      <p class="hero-sub">{esc(hero['subtitle'])}</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary btn-lg" href="{esc(hero['primary_url'])}">{esc(hero['primary_cta'])} →</a>
-        <a class="btn btn-ghost btn-lg" href="/ranking/">🏆 看排行榜</a>
+<section class="blog-home">
+  <div class="container">
+    <div class="blog-masthead">
+      <div class="blog-masthead-text">
+        <div class="blog-masthead-kicker">📱 赚钱App大全 · 亲测测评博客</div>
+        <h1>每款App都拆开讲，只推能提现的</h1>
+        <p>刷视频、做任务、填问卷、玩游戏……提现门槛、真实收益、避坑点，全都写清楚。</p>
       </div>
-      <div class="hero-trust">🔒 完全免费 · 无套路 · 只推能提现的App</div>
+      <form class="blog-search" action="/search/" method="get">
+        <input type="text" name="q" placeholder="搜索 App 名称或关键词…" aria-label="搜索文章">
+        <button type="submit">🔍</button>
+      </form>
     </div>
-    <div class="hero-art">
-      <div class="float-card fc1">🎵 <b>刷视频赚钱</b><br><small>金币当天提现</small></div>
-      <div class="float-card fc2">📖 <b>看小说躺赚</b><br><small>听书也算时长</small></div>
-      <div class="float-card fc3">🐟 <b>手机卖出单</b><br><small>零成本开店</small></div>
-      <div class="hero-orb">📱</div>
+
+    <div class="blog-layout">
+      <div class="blog-main">
+        {lead_html}
+        <div class="blog-section-title"><h2>📝 最新测评文章</h2><a href="/tools/">查看全部 {total} 篇 →</a></div>
+        <div class="blog-post-list">{posts_html}</div>
+        <a class="blog-loadmore" href="/tools/">浏览全部 {total} 篇文章 →</a>
+      </div>
+
+      <aside class="blog-sidebar">
+        <div class="blog-widget blog-widget-about">
+          <div class="blog-widget-title">关于本站</div>
+          <p>我们只做一件事：把市面上能赚钱的手机App逐个亲测，讲清下载、注册、提现门槛和真实收益，帮你少走弯路。</p>
+          <div class="blog-about-tags"><span>✅ 亲测提现</span><span>✅ 无套路</span><span>✅ 每日更新</span></div>
+          <a class="blog-about-link" href="/about/">了解更多 →</a>
+        </div>
+
+        <div class="blog-widget">
+          <div class="blog-widget-title">文章分类</div>
+          <div class="blog-widget-cats">{cat_items}</div>
+        </div>
+
+        <div class="blog-widget">
+          <div class="blog-widget-title">🔥 热门文章</div>
+          <div class="blog-widget-hots">{hot_items}</div>
+        </div>
+
+        <div class="blog-widget">
+          <div class="blog-widget-title">站点数据</div>
+          <div class="blog-stats">{stat_items}</div>
+        </div>
+
+        <div class="blog-widget blog-widget-cta">
+          <div class="blog-widget-title">🏆 找最适合你的App</div>
+          <p>按提现速度、单价、适合人群筛选，快速定位。</p>
+          <a href="/ranking/">去排行榜 →</a>
+        </div>
+      </aside>
     </div>
   </div>
-  <div class="container">{f'<div class="stats-bar">{stats}</div>'}</div>
 </section>
 
 {newsletter_html()}
