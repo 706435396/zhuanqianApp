@@ -72,5 +72,11 @@
     "button": "免费订阅",
     "placeholder": "输入你的邮箱",
     "note": "已有 12,000+ 人订阅"
-  }
+  },
+  "social": [
+    {"name": "QQ群", "icon": "💬", "url": "/about/#contact", "note": "群号待配置"},
+    {"name": "微信公众号", "icon": "📱", "url": "/about/#contact", "note": "二维码待配置"},
+    {"name": "Telegram", "icon": "✈️", "url": "/about/#contact", "note": "频道待配置"},
+    {"name": "X / Twitter", "icon": "𝕏", "url": "/about/#contact", "note": "账号待配置"}
+  ]
 }

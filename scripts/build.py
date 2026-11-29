@@ -590,19 +590,10 @@ def _article_thumb(a):
 
 
 def build_home():
-    # 资讯简报风格首页：彩色顶栏 + 斜纹横幅 + 分类Tab + 文章列表 + 四件套侧栏
+    # 资讯简报风格首页：斜纹横幅 + 分类Tab + 文章列表 + 侧栏（订阅社群/搜索/最近发表/标签/归档）
     from collections import Counter
     arts = sort_articles(ARTICLES)
     total = len(arts)
-
-    # 顶部彩色分类导航（模拟参考图第一行的彩色文字导航）
-    topnav_items = [("首页", "/", "#dc2626")]
-    topnav_items += [(c["name"], f"/tools/{c['slug']}/", c["color"]) for c in CATEGORIES]
-    topnav_items += [("排行榜", "/ranking/", "#7c3aed"), ("关于我们", "/about/", "#0891b2")]
-    top_nav = "".join(
-        f'<a href="{esc(u)}" style="color:{esc(col)}">{esc(label)}</a>'
-        for label, u, col in topnav_items
-    )
 
     # 分类 Tab
     tabs = ['<a class="paper-tab active" href="#" data-cat="">最新文章</a>']
@@ -680,10 +671,29 @@ def build_home():
         archive += (f'<a class="paper-archive" href="/search/?q={esc(ym)}">'
                     f'<span>{esc(y)}年{int(m)}月</span><span>{cnt}</span></a>')
 
+    # 侧栏：邮箱订阅 + 社群入口
+    social_items = "".join(
+        f'<a class="paper-social-item" href="{esc(s.get("url", "/about/#contact"))}" '
+        f'title="{esc(s.get("note", ""))}">'
+        f'<span class="paper-social-icon">{esc(s["icon"])}</span>'
+        f'<span>{esc(s["name"])}</span></a>'
+        for s in SITE_CFG.get("social", [])
+    )
+    sub_widget = f"""
+        <div class="paper-widget paper-widget-sub">
+          <div class="paper-widget-title">📬 订阅 · 社群</div>
+          <p class="paper-sub-desc">每周一封实测情报，新App红利不错过。</p>
+          <form class="subscribe-form paper-sub-form">
+            <input type="email" placeholder="输入邮箱订阅" required aria-label="订阅邮箱">
+            <button type="submit">订阅</button>
+          </form>
+          <div class="paper-social-label">加入社群一起交流 ↓</div>
+          <div class="paper-social-grid">{social_items}</div>
+        </div>
+"""
+
     body = f"""
 <section class="paper-home">
-  <nav class="paper-topnav"><div class="container">{top_nav}</div></nav>
-
   <div class="container">
     <div class="paper-brief">
       <span class="paper-brief-icon">📰</span>
@@ -703,6 +713,8 @@ def build_home():
       </div>
 
       <aside class="paper-sidebar">
+        {sub_widget}
+
         <div class="paper-widget paper-widget-search">
           <div class="paper-search-title">站内搜索</div>
           <form action="/search/" method="get">

@@ -21,8 +21,9 @@
   }
 
   /* ---------- 订阅表单（演示版：替换为你的邮件服务 API） ---------- */
-  var subForm = document.getElementById('subscribe-form');
-  if (subForm) {
+  // 同时支持底部 newsletter（#subscribe-form）与侧栏订阅（.subscribe-form）
+  var subForms = document.querySelectorAll('#subscribe-form, .subscribe-form');
+  subForms.forEach(function (subForm) {
     subForm.addEventListener('submit', function (e) {
       e.preventDefault();
       var input = subForm.querySelector('input');
@@ -37,7 +38,7 @@
       // fetch('/api/subscribe', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email:email})});
       setTimeout(function () { btn.textContent = old; btn.style.background = ''; }, 3000);
     });
-  }
+  });
 
   /* ---------- 站内搜索 ---------- */
   var searchInput = document.getElementById('search-input');
